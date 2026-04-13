@@ -17,17 +17,33 @@ Replace this paragraph with your own summary of what your version does.
 
 ## How The System Works
 
-Explain your design in plain language.
+Real-world platforms like Spotify and YouTube build recommendations by combining two strategies: collaborative filtering, which surfaces songs that users with similar taste have enjoyed, and content-based filtering, which matches songs based on their own attributes like tempo, energy, and mood. In practice these systems are hybrid, layering audio analysis, listening history, and contextual signals like time of day to generate personalized results at massive scale. This simulation focuses on the content-based layer. Each `Song` is represented by its mood, energy, and acousticness — the three features with the most discriminating power in our catalog. A `UserProfile` stores the user's preferred values for those same features. The `Recommender` scores every song by measuring how close it is to the user's preferences using a weighted proximity formula, then ranks all songs and returns the top matches. The priority here is transparency and interpretability: every recommendation can be traced back to a specific feature comparison, which mirrors how content-based filtering works before scale and deep learning are introduced.
 
-Some prompts to answer:
+### Algorithm Recipe
 
-- What features does each `Song` use in your system
-  - For example: genre, mood, energy, tempo
-- What information does your `UserProfile` store
-- How does your `Recommender` compute a score for each song
-- How do you choose which songs to recommend
+Every song in the catalog is scored against the user profile using the following point system (max 7.0 points):
 
-You can include a simple diagram or bullet list if helpful.
+| Feature | Max Points | Rule |
+|---|---|---|
+| `genre` | +2.0 | Exact match only — full points or zero |
+| `mood` | +1.5 | Exact match only — full points or zero |
+| `energy` | +1.5 | `(1.0 - \|song - target\|) × 1.5` |
+| `acousticness` | +1.0 | `(1.0 - \|song - target\|) × 1.0` |
+| `speechiness` | +0.5 | `(1.0 - \|song - target\|) × 0.5` |
+| `instrumentalness` | +0.5 | `(1.0 - \|song - target\|) × 0.5` |
+
+Numeric features use **proximity scoring** — a song is rewarded for being *close* to the user's target value, not for being high or low on its own. After every song is scored, results are sorted descending and the top K are returned with a plain-language explanation for each match.
+
+### Sample Output
+
+![Terminal output showing recommendations for a lofi/chill user profile](terminal-output.png)
+
+### Potential Biases
+
+- **Genre over-penalizes cross-genre matches.** At 2.0 points, a perfect mood and energy match from the wrong genre still loses to a mediocre same-genre song. A great folk song will never surface for a hip-hop profile even if every numeric feature aligns.
+- **Mood is all-or-nothing.** "Melancholy" and "moody" are emotionally adjacent but score identically to opposites like "intense" — there is no partial credit for near-miss moods.
+- **Profiles assume a single fixed taste.** Real listeners shift between contexts — studying one hour, working out the next. A single profile cannot capture that range, so the system will always optimize for one listening mode at the expense of others.
+- **Small catalog amplifies gaps.** With only 20 songs, entire moods and genres have one or zero representatives. A "dreamy classical" user has two candidates at most; everyone else competes for the same few slots.
 
 ---
 
