@@ -38,6 +38,23 @@ Numeric features use **proximity scoring** — a song is rewarded for being *clo
 
 ![Terminal output showing recommendations for a lofi/chill user profile](terminal-output.png)
 
+### Profile Results
+
+**Chill Lofi**
+![Chill Lofi profile results](chill-lofi.png)
+
+**High-Energy Hip-Hop**
+![High-Energy Hip-Hop profile results](High-energy.png)
+
+**Deep Intense Rock**
+![Deep Intense Rock profile results](deep-intense-rock.png)
+
+**Late Night Melancholy**
+![Late Night Melancholy profile results](late-night.png)
+
+**Dreamy Instrumental**
+![Dreamy Instrumental profile results](dreamy-instrumental.png)
+
 ### Potential Biases
 
 - **Genre over-penalizes cross-genre matches.** At 2.0 points, a perfect mood and energy match from the wrong genre still loses to a mediocre same-genre song. A great folk song will never surface for a hip-hop profile even if every numeric feature aligns.
