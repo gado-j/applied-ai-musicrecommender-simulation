@@ -1,6 +1,9 @@
 import csv
+import logging
 from typing import List, Dict, Tuple, Optional
 from dataclasses import dataclass
+
+logger = logging.getLogger(__name__)
 
 @dataclass
 class Song:
@@ -48,6 +51,32 @@ class Recommender:
         """Return a plain-language string explaining why a song was recommended."""
         # TODO: Implement explanation logic
         return "Explanation placeholder"
+
+def get_confidence(score: float, max_score: float = 7.0) -> Dict:
+    """Normalize a raw score to a 0-1 ratio and label it HIGH / MEDIUM / LOW."""
+    ratio = round(score / max_score, 2)
+    if ratio >= 0.80:
+        level = "HIGH"
+    elif ratio >= 0.50:
+        level = "MEDIUM"
+    else:
+        level = "LOW"
+    return {"ratio": ratio, "level": level}
+
+
+def check_profile_warnings(user_prefs: Dict, songs: List[Dict]) -> List[str]:
+    """Return warning strings for preferences that cannot be satisfied by the catalog."""
+    warnings = []
+    genre = user_prefs.get("genre")
+    mood = user_prefs.get("mood")
+    if genre and not any(s["genre"] == genre for s in songs):
+        warnings.append(f"WARNING: genre '{genre}' not found in catalog — genre bonus will not apply.")
+        logger.warning("Genre '%s' not found in catalog.", genre)
+    if mood and not any(s["mood"] == mood for s in songs):
+        warnings.append(f"WARNING: mood '{mood}' not found in catalog — mood bonus will not apply.")
+        logger.warning("Mood '%s' not found in catalog.", mood)
+    return warnings
+
 
 def load_songs(csv_path: str) -> List[Dict]:
     """Read songs.csv and return a list of dicts with numeric fields cast to int or float."""
