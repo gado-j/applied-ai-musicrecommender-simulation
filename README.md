@@ -1,244 +1,248 @@
-# 🎵 Music Recommender Simulation
+# VibeMatch — AI-Powered Music Recommender
 
-## Project Summary
-
-In this project you will build and explain a small music recommender system.
-
-Your goal is to:
-
-- Represent songs and a user "taste profile" as data
-- Design a scoring rule that turns that data into recommendations
-- Evaluate what your system gets right and wrong
-- Reflect on how this mirrors real world AI recommenders
-
-Replace this paragraph with your own summary of what your version does.
+A music recommendation web app that takes songs you already love, builds a taste profile from their audio features, and finds your best matches using a two-round AI scoring system. Built with Streamlit, the Spotify API, Claude API (RAG + Agentic Workflow), and a weighted content-based filtering engine.
 
 ---
 
-## How The System Works
+## Original Project (Modules 1–3)
 
-Real-world platforms like Spotify and YouTube build recommendations by combining two strategies: collaborative filtering, which surfaces songs that users with similar taste have enjoyed, and content-based filtering, which matches songs based on their own attributes like tempo, energy, and mood. In practice these systems are hybrid, layering audio analysis, listening history, and contextual signals like time of day to generate personalized results at massive scale. This simulation focuses on the content-based layer. Each `Song` is represented by its mood, energy, and acousticness — the three features with the most discriminating power in our catalog. A `UserProfile` stores the user's preferred values for those same features. The `Recommender` scores every song by measuring how close it is to the user's preferences using a weighted proximity formula, then ranks all songs and returns the top matches. The priority here is transparency and interpretability: every recommendation can be traced back to a specific feature comparison, which mirrors how content-based filtering works before scale and deep learning are introduced.
+**VibeMatch 1.0** was built during Modules 1–3 as a rule-based music recommender simulation. Its goal was to model how content-based filtering works: represent songs as data, score them against a user's taste profile using weighted feature proximity, and return the top matches with a plain-language explanation. The system scored six audio features — genre, mood, energy, acousticness, speechiness, and instrumentalness — against listener preferences, ranking all 20 catalog songs and returning the top 5. It was fully deterministic, required no API calls, and was designed to be transparent: every recommendation could be traced back to an exact point total.
 
-### Algorithm Recipe
+---
 
-Every song in the catalog is scored against the user profile using the following point system (max 7.0 points):
+## Architecture Overview
 
-| Feature | Max Points | Rule |
+The system has eight layers:
+
+| Layer | Component | Role |
 |---|---|---|
-| `genre` | +2.0 | Exact match only — full points or zero |
-| `mood` | +1.5 | Exact match only — full points or zero |
-| `energy` | +1.5 | `(1.0 - \|song - target\|) × 1.5` |
-| `acousticness` | +1.0 | `(1.0 - \|song - target\|) × 1.0` |
-| `speechiness` | +0.5 | `(1.0 - \|song - target\|) × 0.5` |
-| `instrumentalness` | +0.5 | `(1.0 - \|song - target\|) × 0.5` |
+| ① | **Web UI** | Streamlit app — song input, dropdowns, results display |
+| ② | **Spotify Search** | Verifies songs exist; returns track metadata |
+| ③ | **Claude Feature Estimator** | Estimates energy, acousticness, speechiness, instrumentalness, genre, mood per song |
+| ④ | **Knowledge Base** | `data/songs.csv` — 20-song catalog + user-added songs merged at runtime |
+| ⑤ | **Retriever** | `score_song_weighted()` scores every catalog song against the user profile |
+| ⑥ | **Agentic Loop** | Round 1 → Claude self-assessment → adjusted weights → Round 2 |
+| ⑦ | **AI Generator (RAG)** | Claude receives top-K retrieved songs and writes personalized explanations |
+| ⑧ | **Related Songs** | Claude suggests real songs outside the catalog similar to the top match |
 
-Numeric features use **proximity scoring** — a song is rewarded for being *close* to the user's target value, not for being high or low on its own. After every song is scored, results are sorted descending and the top K are returned with a plain-language explanation for each match.
-
-### Sample Output
-
-![Terminal output showing recommendations for a lofi/chill user profile](terminal-output.png)
-
-### Profile Results
-
-**Chill Lofi**
-![Chill Lofi profile results](chill-lofi.png)
-
-**High-Energy Hip-Hop**
-![High-Energy Hip-Hop profile results](High-energy.png)
-
-**Deep Intense Rock**
-![Deep Intense Rock profile results](deep-intense-rock.png)
-
-**Late Night Melancholy**
-![Late Night Melancholy profile results](late-night.png)
-
-**Dreamy Instrumental**
-![Dreamy Instrumental profile results](dreamy-instrumental.png)
-
-### Potential Biases
-
-- **Genre over-penalizes cross-genre matches.** At 2.0 points, a perfect mood and energy match from the wrong genre still loses to a mediocre same-genre song. A great folk song will never surface for a hip-hop profile even if every numeric feature aligns.
-- **Mood is all-or-nothing.** "Melancholy" and "moody" are emotionally adjacent but score identically to opposites like "intense" — there is no partial credit for near-miss moods.
-- **Profiles assume a single fixed taste.** Real listeners shift between contexts — studying one hour, working out the next. A single profile cannot capture that range, so the system will always optimize for one listening mode at the expense of others.
-- **Small catalog amplifies gaps.** With only 20 songs, entire moods and genres have one or zero representatives. A "dreamy classical" user has two candidates at most; everyone else competes for the same few slots.
+See [architecture.md](architecture.md) for the full system diagram.
 
 ---
 
-## Getting Started
+## Setup Instructions
 
-### Setup
+### 1. Clone the repository
 
-1. Create a virtual environment (optional but recommended):
+```bash
+git clone https://github.com/your-username/applied-ai-musicrecommender-simulation.git
+cd applied-ai-musicrecommender-simulation
+```
 
-   ```bash
-   python -m venv .venv
-   source .venv/bin/activate      # Mac or Linux
-   .venv\Scripts\activate         # Windows
+### 2. Create and activate a virtual environment
 
-2. Install dependencies
+```bash
+python -m venv .venv
+
+# macOS / Linux
+source .venv/bin/activate
+
+# Windows
+.venv\Scripts\activate
+```
+
+### 3. Install dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-3. Run the app:
+### 4. Set up your API keys
 
-```bash
-python -m src.main
+Create a `.env` file in the project root:
+
+```
+ANTHROPIC_API_KEY=your_anthropic_key_here
+SPOTIFY_CLIENT_ID=your_spotify_client_id_here
+SPOTIFY_CLIENT_SECRET=your_spotify_client_secret_here
 ```
 
-### Running Tests
+- Get an Anthropic key at [console.anthropic.com](https://console.anthropic.com)
+- Get Spotify credentials by creating an app at [developer.spotify.com](https://developer.spotify.com) (select Web API, set redirect URI to `http://127.0.0.1:8080`)
 
-Run the starter tests with:
+### 5. Run the web app
+
+```bash
+streamlit run src/app.py
+```
+
+Opens at `http://localhost:8501`
+
+### 6. Run tests
 
 ```bash
 pytest
 ```
 
-You can add more tests in `tests/test_recommender.py`.
+---
+
+## Sample Interactions
+
+Below is a full end-to-end walkthrough of VibeMatch showing song input, the agentic scoring loop, Claude's self-assessment, and the final AI-generated recommendations.
 
 ---
 
-## Experiments You Tried
+### Step 1 — Add Songs
 
-Use this section to document the experiments you ran. For example:
+![Songs added](assets/screenshots/songs-added.png)
 
-- What happened when you changed the weight on genre from 2.0 to 0.5
-- What happened when you added tempo or valence to the score
-- How did your system behave for different types of users
+Enter songs you love one at a time (title + artist). VibeMatch verifies each one on Spotify, then calls Claude to estimate its audio features (energy, acousticness, speechiness, instrumentalness, genre, mood). Your added songs are also merged into the recommendation catalog so they can be recommended back to you.
 
 ---
 
-## Limitations and Risks
+### Step 2 — Genre & Mood Selection
 
-Summarize some limitations of your recommender.
+![Genre and mood select](assets/screenshots/genre-mood-select.png)
 
-Examples:
+Genre and mood are auto-detected from your input songs. You can override them using the dropdowns, which only show genres and moods that actually exist in the catalog — no more typos causing missed matches.
 
-- It only works on a tiny catalog
-- It does not understand lyrics or language
-- It might over favor one genre or mood
+---
 
-You will go deeper on this in your model card.
+### Step 3 — Round 1 Results
+
+![Round 1 results](assets/screenshots/round1-results.png)
+
+The scoring engine rates every song in the catalog against your taste profile using default weights. Scores are shown out of 7.00 with color-coded confidence badges (green = HIGH, orange = MEDIUM, red = LOW).
+
+---
+
+### Step 4 — Claude Self-Assessment
+
+![Claude self-assessment](assets/screenshots/claude-self-assessment.png)
+
+Claude compares your input songs' actual audio features against the Round 1 recommendations and identifies the biggest mismatches. It then suggests adjusted weights — increasing emphasis on underweighted features and reducing noise from irrelevant ones.
+
+---
+
+### Step 5 — Round 2 Results
+
+![Round 2 results](assets/screenshots/round2-results.png)
+
+The catalog is re-scored with Claude's adjusted weights. Rank movement arrows (↑ ↓) show which songs improved or dropped after self-assessment. Confidence typically improves across the top results.
+
+---
+
+### Step 6 — AI Recommendation + Related Songs
+
+![ AI recommendation and related songs](assets/screenshots/AI-recommendation%20+%20song%20recommendation.png)
+
+Claude writes a personalized explanation for each recommended song referencing your actual taste profile — not just the scores. Below that, a "More like..." section suggests 4 real songs outside the catalog similar to your top match.
+
+---
+
+### Additional Examples
+
+**Example 2 — Round 2 results with rank movement:**
+
+![Result set 2 round 2](assets/screenshots/result2-rounds2.png)
+
+**Example 3 — Round 2 with AI explanation:**
+
+![Round 2 AI and song recommendation](assets/screenshots/round2-ai%20%26song%20recommendation.png)
+
+---
+
+## Design Decisions
+
+### Why content-based filtering?
+
+Content-based filtering is the right starting point for a small, explainable system. It requires no user history, no collaborative data, and produces results that can be traced feature-by-feature. For a classroom-scale catalog of 20 songs, collaborative filtering would have no signal to work with.
+
+### Why weighted point scoring instead of cosine similarity or kNN?
+
+The weighted point system is intentionally interpretable. Each feature has a named weight and the score for every song is a sum of readable line items. This made it easy to discover which features actually drove decisions (genre and mood) versus which ones had almost no effect (speechiness). A cosine similarity approach would have produced the same ranking but hidden that insight.
+
+### Why RAG instead of a fine-tuned model or pure prompting?
+
+A fine-tuned model would require labeled training data we don't have. Pure prompting (asking Claude to recommend songs with no retrieval) would produce hallucinated song titles or generic advice. RAG gives us the best of both: the retrieval step is deterministic and auditable, and Claude only generates language — it doesn't choose which songs to surface. That separation of concerns is the key architectural tradeoff.
+
+### Why an agentic self-assessment loop?
+
+The default scoring weights were chosen manually and don't adapt to different listeners. The agentic loop lets Claude inspect the gap between what the user's input songs actually sound like and what the first-round recommendations produced — then correct the weights before a second pass. This makes the system self-calibrating without requiring explicit user feedback.
+
+### Why Claude for feature estimation?
+
+Spotify deprecated the audio features endpoint for new apps in 2024. Rather than block on a third-party limitation, we use Claude's knowledge of music to estimate energy, acousticness, speechiness, instrumentalness, genre, and mood for any song. This keeps the pipeline fully functional while adding a transparent AI step.
+
+### Trade-offs accepted
+
+- **Catalog size.** 20 songs is too small for real variety. Genre weighting dominates because most genres have only one song, so the numeric features rarely break ties at rank #1.
+- **Claude feature estimates are approximate.** Claude's knowledge of audio features is good for well-known songs but degrades for obscure tracks. A production system would use a real audio analysis API.
+- **Self-assessment without ground truth.** Claude adjusts weights based on feature gap analysis, not actual user satisfaction. The improvement is directionally correct but not empirically validated.
+
+---
+
+## Testing Summary
+
+Ten profiles were tested: five standard listener types and five adversarial edge cases designed to expose failure modes.
+
+### What worked
+
+- **Standard profiles** all produced correct, explainable results. Every profile's #1 song was the obvious genre+mood match, with numeric features correctly separating ranks #2–#5.
+- **Deep Intense Rock** achieved a perfect 7.00 / 7.00 — every feature aligned exactly.
+- **Unit tests** in `tests/test_recommender.py` confirmed scoring math, confidence levels, and catalog warning detection across 9 test cases.
+- **Agentic loop** consistently improved average confidence scores from Round 1 to Round 2.
+
+### What didn't work
+
+- **Ghost Genre:** when a genre isn't in the catalog, genre bonus never fires. The system now warns the user explicitly.
+- **Acoustic Rapper** (high acousticness + high speechiness): these preferences conflict. No song satisfies both, and the system picks a compromise that satisfies neither.
+- **Perfectly Average** (all numeric targets at 0.50): genre and mood alone decided the winner because songs cluster at extremes rather than the middle.
+
+### Key lessons
+
+1. A recommender can *look* like it's working while most of its logic is unused. Genre and mood dominated every decision — numeric features were passengers.
+2. Silent failures are the hardest category of bug. The system never crashed — it just returned the wrong song without explaining why.
+3. The agentic self-assessment adds real value: adjusted weights consistently pushed confident matches higher and reduced noise in the lower ranks.
 
 ---
 
 ## Reflection
 
-Read and complete `model_card.md`:
+Building VibeMatch taught me that the gap between how an AI system *appears* to work and how it *actually* works is easy to miss if you only look at the top result. Every standard profile returned a clean, confident recommendation with a detailed explanation — and yet genre and mood alone were making every decision. Adding logging and adversarial test cases was what exposed that. Without them, I would have shipped a system I thought was using six features when it was effectively using two.
 
-[**Model Card**](model_card.md)
+The RAG architecture reinforced a principle I'll carry into future projects: separate *retrieval* from *generation*. The scoring algorithm is fast, auditable, and never hallucinates. Claude is expressive and context-aware but shouldn't be trusted to select songs from scratch. Giving each layer its own job made both easier to test and easier to improve independently.
 
-Write 1 to 2 paragraphs here about what you learned:
-
-- about how recommenders turn data into predictions
-- about where bias or unfairness could show up in systems like this
-
+The agentic loop was the most interesting addition. Watching Claude identify that "recommendations are skewed toward low acousticness despite the user's diverse input" and then correct for it — without any user intervention — showed what self-calibrating systems can do even at small scale.
 
 ---
 
-## 7. `model_card_template.md`
+## Project Structure
 
-Combines reflection and model card framing from the Module 3 guidance. :contentReference[oaicite:2]{index=2}  
-
-```markdown
-# 🎧 Model Card - Music Recommender Simulation
-
-## 1. Model Name
-
-Give your recommender a name, for example:
-
-> VibeFinder 1.0
-
----
-
-## 2. Intended Use
-
-- What is this system trying to do
-- Who is it for
-
-Example:
-
-> This model suggests 3 to 5 songs from a small catalog based on a user's preferred genre, mood, and energy level. It is for classroom exploration only, not for real users.
-
----
-
-## 3. How It Works (Short Explanation)
-
-Describe your scoring logic in plain language.
-
-- What features of each song does it consider
-- What information about the user does it use
-- How does it turn those into a number
-
-Try to avoid code in this section, treat it like an explanation to a non programmer.
+```
+.
+├── data/
+│   └── songs.csv                  # 20-song catalog, 12 fields per song
+├── src/
+│   ├── app.py                     # Streamlit web app
+│   ├── main.py                    # CLI runner (original profiles)
+│   ├── recommender.py             # Core logic: load_songs, score_song, recommend_songs
+│   ├── rag.py                     # Claude RAG explanation + related songs
+│   ├── agent.py                   # Agentic loop: weighted scoring + self-assessment
+│   └── spotify.py                 # Spotify search + Claude feature estimation
+├── tests/
+│   └── test_recommender.py        # 9 unit tests
+├── assets/
+│   └── screenshots/               # App screenshots for README
+├── architecture.md                # System diagram + component table
+├── model_card.md                  # Bias analysis, evaluation, limitations
+├── reflection.md                  # Profile comparison write-ups
+└── README.md                      # This file
+```
 
 ---
 
-## 4. Data
+## References
 
-Describe your dataset.
-
-- How many songs are in `data/songs.csv`
-- Did you add or remove any songs
-- What kinds of genres or moods are represented
-- Whose taste does this data mostly reflect
-
----
-
-## 5. Strengths
-
-Where does your recommender work well
-
-You can think about:
-- Situations where the top results "felt right"
-- Particular user profiles it served well
-- Simplicity or transparency benefits
-
----
-
-## 6. Limitations and Bias
-
-Where does your recommender struggle
-
-Some prompts:
-- Does it ignore some genres or moods
-- Does it treat all users as if they have the same taste shape
-- Is it biased toward high energy or one genre by default
-- How could this be unfair if used in a real product
-
----
-
-## 7. Evaluation
-
-How did you check your system
-
-Examples:
-- You tried multiple user profiles and wrote down whether the results matched your expectations
-- You compared your simulation to what a real app like Spotify or YouTube tends to recommend
-- You wrote tests for your scoring logic
-
-You do not need a numeric metric, but if you used one, explain what it measures.
-
----
-
-## 8. Future Work
-
-If you had more time, how would you improve this recommender
-
-Examples:
-
-- Add support for multiple users and "group vibe" recommendations
-- Balance diversity of songs instead of always picking the closest match
-- Use more features, like tempo ranges or lyric themes
-
----
-
-## 9. Personal Reflection
-
-A few sentences about what you learned:
-
-- What surprised you about how your system behaved
-- How did building this change how you think about real music recommenders
-- Where do you think human judgment still matters, even if the model seems "smart"
-
+- Spotify Web API — track search and metadata
+- Anthropic Claude API — claude-haiku-4-5 used for feature estimation, RAG generation, agentic self-assessment, and related song suggestions
+- CodePath Applied AI curriculum — Modules 1–3 content-based filtering framework
