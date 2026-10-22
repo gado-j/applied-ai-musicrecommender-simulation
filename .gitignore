@@ -16,3 +16,4 @@ venv/
 
 # API keys — never commit these
 .env
+.cache

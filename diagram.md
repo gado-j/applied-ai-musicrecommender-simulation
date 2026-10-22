@@ -5,9 +5,9 @@ flowchart TD
         U([User enters song title + artist\nup to 5 songs])
     end
 
-    subgraph SPOTIFY["2. Spotify + Claude Feature Estimation - src/spotify.py"]
+    subgraph SPOTIFY["2. Spotify + OpenAI Feature Estimation - src/spotify.py"]
         SP[Spotify Web API\nverifies song exists\nreturns track metadata]
-        CE[Claude claude-haiku-4-5\nestimates energy - acousticness\nspeechiness - instrumentalness\ngenre - mood per song]
+        CE[OpenAI gpt-5.6-sol\nestimates energy - acousticness\nspeechiness - instrumentalness\ngenre - mood per song]
         AVG[build_profile_from_tracks\naverages features across\nall input songs into one profile]
     end
 
@@ -18,14 +18,14 @@ flowchart TD
 
     subgraph AGENT["4. Agentic Loop - src/agent.py"]
         R1[Round 1\nscore_song_weighted\ndefault weights]
-        ASSESS[Claude Self-Assessment\ncompares input song features\nvs Round 1 recommendations\nsuggests adjusted weights]
+        ASSESS[OpenAI Self-Assessment\ncompares input song features\nvs Round 1 recommendations\nsuggests adjusted weights]
         R2[Round 2\nre-score with\nadjusted weights]
     end
 
     subgraph GEN["5. AI Generator - src/rag.py - RAG"]
         P[RAG Prompt Builder\nuser profile + top-K Round 2 songs]
-        C[Claude claude-haiku-4-5\npersonalized explanation\nfor each recommended song]
-        REL[Claude claude-haiku-4-5\nrelated songs outside catalog\nsimilar to top match]
+        C[OpenAI gpt-5.6-sol\npersonalized explanation\nfor each recommended song]
+        REL[OpenAI gpt-5.6-sol\nrelated songs outside catalog\nsimilar to top match]
     end
 
     subgraph OUTPUT["6. Output - Streamlit Web App"]

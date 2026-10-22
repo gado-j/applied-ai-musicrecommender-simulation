@@ -6,7 +6,7 @@
 
 **VibeMatch 2.0**
 
-An AI-powered music recommendation web app that combines content-based filtering, Spotify song lookup, Claude-powered audio feature estimation, a self-calibrating agentic scoring loop, and RAG-based personalized explanations.
+An AI-powered music recommendation web app that combines content-based filtering, Spotify song lookup, OpenAI-powered audio feature estimation, a self-calibrating agentic scoring loop, and RAG-based personalized explanations.
 
 ---
 
@@ -16,7 +16,7 @@ VibeMatch tries to answer one question: given songs a user already loves, which 
 
 The user enters songs they like by title and artist. The system builds a taste profile from those songs' audio features, scores every song in the catalog against that profile using a two-round agentic loop, and returns the top matches with personalized AI-written explanations. A related songs section then suggests real songs outside the catalog similar to the top match.
 
-It does not learn over time. It does not track listening history. It scores each song independently every time, but adjusts its own scoring weights between rounds based on Claude's self-assessment.
+It does not learn over time. It does not track listening history. It scores each song independently every time, but adjusts its own scoring weights between rounds based on OpenAI's self-assessment.
 
 ---
 
@@ -119,34 +119,34 @@ If the user's genre does not appear in the catalog, the system should say so. If
 
 ## 9. AI Collaboration
 
-Claude (claude-haiku-4-5) is used in four distinct roles in this system:
+OpenAI (gpt-5.6-sol) is used in four distinct roles in this system:
 
 **1. Audio Feature Estimation**
-Spotify deprecated its audio features endpoint for new apps in 2024. Rather than block on that limitation, Claude estimates energy, acousticness, speechiness, instrumentalness, valence, danceability, genre, and mood for any song the user enters — based on its knowledge of music. This keeps the pipeline fully functional. The tradeoff is that estimates are approximate, especially for obscure songs.
+Spotify deprecated its audio features endpoint for new apps in 2024. Rather than block on that limitation, OpenAI estimates energy, acousticness, speechiness, instrumentalness, valence, danceability, genre, and mood for any song the user enters — based on its knowledge of music. This keeps the pipeline fully functional. The tradeoff is that estimates are approximate, especially for obscure songs.
 
 **2. Agentic Self-Assessment**
-After Round 1 scoring, Claude receives the user's input songs' features and the top recommendations produced, compares them, and identifies mismatches. For example: "the user's songs average high instrumentalness but recommendations skew vocal-heavy." It then outputs adjusted weights as JSON. The system re-scores the catalog with those weights for Round 2. This is observable multi-step reasoning — the intermediate step (weight adjustment) is visible to the user.
+After Round 1 scoring, OpenAI receives the user's input songs' features and the top recommendations produced, compares them, and identifies mismatches. For example: "the user's songs average high instrumentalness but recommendations skew vocal-heavy." It then outputs adjusted weights as JSON. The system re-scores the catalog with those weights for Round 2. This is observable multi-step reasoning — the intermediate step (weight adjustment) is visible to the user.
 
 **3. RAG Explanation Generation**
-Claude receives the top-K retrieved songs as context and writes a personalized paragraph explaining why each one fits the listener's profile. It does not choose which songs to recommend — the scoring algorithm does that. Claude only generates the language. This is the Retrieval-Augmented Generation pattern: retrieval is deterministic, generation is AI-powered.
+OpenAI receives the top-K retrieved songs as context and writes a personalized paragraph explaining why each one fits the listener's profile. It does not choose which songs to recommend — the scoring algorithm does that. OpenAI only generates the language. This is the Retrieval-Augmented Generation pattern: retrieval is deterministic, generation is AI-powered.
 
 **4. Related Song Suggestions**
-After the main recommendations, Claude suggests 4 real songs outside the catalog similar to the top match, drawing on its music knowledge directly.
+After the main recommendations, OpenAI suggests 4 real songs outside the catalog similar to the top match, drawing on its music knowledge directly.
 
 **What worked well with AI collaboration:**
-- Claude's genre/mood estimates are accurate for well-known songs (Travis Scott, Eminem, Katy Perry all classified correctly)
+- OpenAI's genre/mood estimates are accurate for well-known songs (Travis Scott, Eminem, Katy Perry all classified correctly)
 - The agentic weight adjustment consistently improved confidence scores from Round 1 to Round 2
-- Claude's RAG explanations are contextually aware — it references the listener's actual mood and energy profile rather than just restating scores
-- Claude correctly flagged edge cases in its own explanations (e.g. noting when a song "steps outside pure hip-hop")
+- OpenAI's RAG explanations are contextually aware — it references the listener's actual mood and energy profile rather than just restating scores
+- OpenAI correctly flagged edge cases in its own explanations (e.g. noting when a song "steps outside pure hip-hop")
 
 **What didn't work / limitations:**
-- Claude sometimes wraps JSON in markdown code blocks, breaking `json.loads()` — fixed by stripping backticks before parsing
-- Feature estimates degrade for obscure or regional songs Claude has less knowledge of
+- Structured Outputs validates feature estimates and weight adjustments against Pydantic schemas, removing the earlier markdown-wrapped JSON parsing failure
+- Feature estimates degrade for obscure or regional songs OpenAI has less knowledge of
 - The self-assessment improves weights directionally but has no ground truth to validate against — it can only compare features, not actual listener satisfaction
-- Claude occasionally generates a "Song Recommendations" header in the related songs output — stripped in the UI
+- OpenAI occasionally generates a "Song Recommendations" header in the related songs output — stripped in the UI
 
 **Bias introduced by AI collaboration:**
-Claude's music knowledge reflects training data that skews toward Western, English-language, and commercially popular music. Obscure artists, non-English songs, and regional genres will receive less accurate feature estimates. This compounds the existing catalog bias (all 20 songs are Western/English).
+OpenAI's music knowledge reflects training data that skews toward Western, English-language, and commercially popular music. Obscure artists, non-English songs, and regional genres will receive less accurate feature estimates. This compounds the existing catalog bias (all 20 songs are Western/English).
 
 ---
 

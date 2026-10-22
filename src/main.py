@@ -13,7 +13,7 @@ import os
 import sys
 import logging
 
-# Allow Claude's Unicode/emoji output on Windows terminals
+# Allow model-generated Unicode/emoji output on Windows terminals
 if sys.stdout.encoding != "utf-8":
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
@@ -101,7 +101,7 @@ def print_recommendations(label: str, user_prefs: dict, songs: list, k: int = 3)
             print(f"       + {reason}")
         print(f"  {'-' * 36}")
 
-    print(f"\n  AI Recommendation (Claude):")
+    print(f"\n  AI Recommendation (OpenAI):")
     print(f"  {'-' * 36}")
     ai_response = get_rag_explanation(user_prefs, recommendations)
     for line in ai_response.splitlines():

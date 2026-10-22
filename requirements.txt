@@ -1,6 +1,8 @@
 pandas
 pytest
 streamlit
-anthropic
+altair
+openai
+pydantic
 python-dotenv
 spotipy
