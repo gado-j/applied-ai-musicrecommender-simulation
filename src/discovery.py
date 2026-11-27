@@ -79,16 +79,24 @@ def infer_vibe(seeds, target_vibe=""):
 
 
 def discover_from_profile(seeds, profile, mode="Explore nearby", feedback=None,
-                          previous=None, *, limit=8, lookup=None):
+                          previous=None, *, trail_choice=None, limit=8, lookup=None):
     """Suggest and verify a fresh batch using the editable vibe and feedback."""
     if not seeds:
         raise ValueError("Add at least one song before finding matches.")
     if mode not in MODES:
         raise ValueError("Unknown discovery mode.")
+    if trail_choice and (trail_choice.get("start") not in BY_NAME
+                         or trail_choice.get("genre") not in BY_NAME):
+        raise ValueError("Unknown listening trail genre.")
     lookup = lookup or find_spotify_track
     genres = [name for name in profile.get("microgenres", []) if name in BY_NAME]
-    neighbors = (nearby_genres(genres) if mode == "Explore nearby"
-                 else adventurous_genres(genres) if mode == "Surprise me" else [])
+    if trail_choice:
+        # The route's destination is the primary discovery direction. Use its
+        # neighbors as bridges instead of falling back to the seed profile.
+        neighbors = nearby_genres([trail_choice["genre"]]) if mode != "Stay close" else []
+    else:
+        neighbors = (nearby_genres(genres) if mode == "Explore nearby"
+                     else adventurous_genres(genres) if mode == "Surprise me" else [])
     feedback = feedback or []
     previous = previous or []
     liked = [f"{item['suggested_title']} by {item['suggested_artist']}"
@@ -97,6 +105,17 @@ def discover_from_profile(seeds, profile, mode="Explore nearby", feedback=None,
                 for item in feedback if item.get("rating") == "dislike"][:12]
     excluded = [f"{item['suggested_title']} by {item['suggested_artist']}"
                 for item in previous if item.get("suggested_title") and item.get("suggested_artist")][:24]
+    trail_direction = ""
+    if trail_choice:
+        trail_direction = (
+            "\nChosen listening trail: start at " + trail_choice["start"]
+            + "; travel toward " + trail_choice["genre"]
+            + ". Treat the destination as the primary direction even if the "
+            "editable profile suggests another style. Recommend songs that fit "
+            "or bridge toward it while preserving a musical link to the "
+            "listener's songs. The trail is an "
+            "editorial taste cue, not a measured Spotify genre classification."
+        )
     prompt = (
         "Listener-entered songs:\n" + "\n".join(_seed_lines(seeds))
         + "\nEditable vibe: " + str(profile.get("summary", ""))[:240]
@@ -105,6 +124,7 @@ def discover_from_profile(seeds, profile, mode="Explore nearby", feedback=None,
         + f"\nEnergy preference (0–100): {max(0, min(100, int(profile.get('energy', 50))))}"
         + f"\nElectronic preference (0–100): {max(0, min(100, int(profile.get('electronic', 50))))}"
         + "\nDiscovery mode: " + mode + ". " + MODES[mode]
+        + trail_direction
         + "\nLiked prior suggestions: " + ("; ".join(liked) or "none")
         + "\nDisliked prior suggestions (avoid these and their traits): " + ("; ".join(disliked) or "none")
         + "\nAlready shown (do not repeat): " + ("; ".join(excluded) or "none")
@@ -122,6 +142,8 @@ def discover_from_profile(seeds, profile, mode="Explore nearby", feedback=None,
                              for item in feedback if item.get("rating") == "dislike"})
     result["mode"] = mode
     result["bridges"] = neighbors
+    result["trail_start"] = trail_choice["start"] if trail_choice else ""
+    result["trail_genre"] = trail_choice["genre"] if trail_choice else ""
     return result
 
 

@@ -4,16 +4,17 @@ The current Streamlit app takes up to five songs you choose, builds an editable 
 
 ## Current Web App
 
-1. Enter a song title and artist. Spotify verifies it; adding a song does not call OpenAI.
-2. Optionally describe a direction and select **Read my vibe**. OpenAI proposes a short description, microgenres, and subjective energy/electronic coordinates. This step is optional: you can build the profile yourself.
-3. Explore the original 36-genre sound constellation. Click a point or use the microgenre selector, then edit the description and sliders.
-4. Choose **Stay close**, **Explore nearby**, or **Surprise me**. The mode changes the suggestion prompt and which neighboring or bridging styles are explored.
-5. OpenAI suggests songs from your entered titles, profile, mode, and previous feedback. Spotify verifies each suggestion and provides a track link. Unverified suggestions, input songs, passes, and earlier results are excluded.
-6. Mark results **Like** or **Pass**, adjust the constellation or mode, and search again for a fresh batch.
+1. Explore a **Listening trail** (the default view): choose a starting sound and one of three editorial turns—**Stay close**, **Step sideways**, or **Go further**. Your choice becomes the target direction for the next recommendations. The original 36-style **Sound constellation** remains available as another way to explore.
+2. Enter a song title and artist. Spotify verifies it; adding a song does not call OpenAI. The route you chose stays selected.
+3. Optionally describe a direction and select **Read my vibe**. OpenAI proposes a short description, microgenres, and subjective energy/electronic coordinates. This step is optional: you can build or edit the profile yourself.
+4. OpenAI suggests songs from your entered titles, editable profile, selected trail or constellation mode, and previous feedback. Spotify verifies each suggestion and provides a track link. Unverified suggestions, input songs, passes, and earlier results are excluded.
+5. Mark results **Like** or **Pass**, choose another turn, and search again for a fresh batch.
 
-The map positions are hand-curated editorial approximations, not measured audio features or data copied from Every Noise. Feedback is stored only in the current Streamlit session. Only listener-entered titles and model-suggested titles—not Spotify catalog metadata—are sent to OpenAI.
+Trail connections and map positions are our hand-curated editorial approximations, not measured audio features, Spotify genre classifications, or data copied from Every Noise. You can explore the trail without API credits, but generating actual songs still requires OpenAI credits. Feedback is stored only in the current Streamlit session. Only listener-entered titles and model-suggested titles—not Spotify catalog metadata—are sent to OpenAI.
 
 Run the app with `streamlit run src/app.py`. Configure `OPENAI_API_KEY`, optional `OPENAI_MODEL`, `SPOTIFY_CLIENT_ID`, and `SPOTIFY_CLIENT_SECRET` in a local `.env` file. OpenAI API credits are needed for **Read my vibe** and **Find my next songs**.
+
+For a Vercel preview, the project root is this directory (the inner `Music recommender` folder). `Dockerfile.vercel` runs the Streamlit server in Vercel's container runtime. Set the API credentials as Preview environment variables in Vercel; never upload `.env`. This is a demo deployment: Streamlit keeps songs and feedback in server memory, so a Vercel function restart or WebSocket reconnect may reset a session.
 
 The catalog scorer, CLI evaluation, and two-round agentic workflow remain in the repository as the earlier simulation; the current web app does not use them. The sections below document that earlier version.
 

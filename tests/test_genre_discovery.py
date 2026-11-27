@@ -69,3 +69,34 @@ def test_modes_feedback_and_prior_songs_change_prompt_and_filter_results(monkeyp
     discovery.discover_from_profile(SEEDS, profile, "Surprise me", lookup=fake_lookup)
     assert "Make tasteful, wider genre connections" in prompts[1]
     assert "Make tasteful, wider genre connections" not in prompts[0]
+
+
+def test_trail_destination_steers_prompt_and_is_returned(monkeypatch):
+    prompts = []
+
+    def fake_generate(prompt, schema, *, instructions):
+        prompts.append(prompt)
+        return discovery.DiscoveryPlan(vibe="dreamy bridge", description="A step outward", songs=[])
+
+    monkeypatch.setattr(discovery, "generate_structured", fake_generate)
+    result = discovery.discover_from_profile(
+        SEEDS, {"microgenres": ["trip-hop"], "energy": 40, "electronic": 60},
+        "Explore nearby", trail_choice={"start": "trip-hop", "genre": "alternative R&B"},
+        lookup=lambda *_: None,
+    )
+    assert "start at trip-hop; travel toward alternative R&B" in prompts[0]
+    assert "destination as the primary direction" in prompts[0]
+    assert result["trail_genre"] == "alternative R&B"
+    assert result["trail_start"] == "trip-hop"
+    assert result["bridges"] == nearby_genres(["alternative R&B"])
+
+
+def test_trail_rejects_unknown_genres():
+    try:
+        discovery.discover_from_profile(
+            SEEDS, {}, trail_choice={"start": "trip-hop", "genre": "not a genre"}
+        )
+    except ValueError as error:
+        assert "listening trail" in str(error)
+    else:
+        raise AssertionError("Expected invalid trail genre to fail")
